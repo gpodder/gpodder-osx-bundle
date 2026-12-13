@@ -1,5 +1,5 @@
-commit 857ad1d7d6fc9b93d630782205f6fb2a74b62dc3
+commit 7429c1f1c50df8275f87fffe6c12c0e3082f39a0
 Author: John Ralls <jralls@ceridwen.us>
-Date:   Thu Sep 24 13:30:23 2026 -0700
+Date:   Sun Dec 6 09:00:54 2026 -0800
 
-    Patch out quartz window-focus hacks.
+    Report the error when cmd.wait returns an error.
