@@ -6,6 +6,7 @@ source env.sh
 source pins.sh
 
 # to allow bootstrapping again, try to delete everything first
+chmod -R u+w "_gtk-osx" "_bundler" "$HOME/.newlocal"
 rm -Rf "_gtk-osx"
 rm -Rf "_bundler"
 rm -Rf "$HOME/.newlocal"
