@@ -18,11 +18,11 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-#define PY_SSIZE_T_CLEAN
 #include <Python.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <sys/syslimits.h>
-#include <stdio.h>
+
+#define PYLIB "/lib/python3.14"
 
 static wchar_t*
 widen_cfstring(CFStringRef str)
@@ -30,29 +30,37 @@ widen_cfstring(CFStringRef str)
     int i;
     CFRange range = {0, 0};
     long len = CFStringGetLength(str);
-    size_t size = len + 1;
-    wchar_t *buf = calloc(sizeof(wchar_t), size);
-    UniChar *unibuf = calloc(sizeof(UniChar), size);
+    size_t size = sizeof(wchar_t) * (len + 1);
+    size_t unisize = sizeof(UniChar) * (len + 1);
+    wchar_t *buf = malloc(size);
+    UniChar *unibuf = malloc(unisize);
     if (buf == NULL || unibuf == NULL)
     {
-        if (unibuf != NULL)
-        {
-            free(unibuf);
-        }
-        if (buf != NULL)
-        {
-            free(buf);
-        }
-        return NULL;
+	if (unibuf != NULL)
+	    free(unibuf);
+	if (buf != NULL)
+	    free(buf);
+	return NULL;
     }
+    memset(buf, 0, size);
+    memset(unibuf, 0, unisize);
     range.length = len;
     CFStringGetCharacters(str, range, unibuf);
     for (i = 0; i < len; ++i)
-    {
-        buf[i] = unibuf[i];
-    }
+	buf[i] = unibuf[i];
     free(unibuf);
     return buf;
+}
+
+static inline void
+check_status(PyConfig* config, PyStatus status)
+{
+  if (PyStatus_Exception(status))
+    {
+      if (config)
+        PyConfig_Clear(config);
+      Py_ExitStatusException(status);
+    }
 }
 
 static CFStringRef
@@ -63,9 +71,10 @@ make_filesystem_string(CFURLRef url)
     memset(cbuf, 0, PATH_MAX + 1);
     if (!CFURLGetFileSystemRepresentation(url, 1, cbuf, PATH_MAX))
     {
-        return NULL;
+	return NULL;
     }
-    str = CFStringCreateWithBytes(NULL, cbuf, strlen((char*)cbuf), kCFStringEncodingUTF8, 0);
+    str = CFStringCreateWithBytes(NULL, cbuf, strlen((char*)cbuf),
+				  kCFStringEncodingUTF8, 0);
     return str;
 }
 
@@ -82,30 +91,41 @@ get_bundle_dir(void)
 }
 
 static void
-set_python_path(void)
+set_python_path(PyConfig *config)
 {
     CFBundleRef bundle = CFBundleGetMainBundle();
     CFURLRef bundle_url = CFBundleCopyResourcesDirectoryURL(bundle);
     CFMutableStringRef mstr;
     wchar_t *path;
     CFStringRef str = make_filesystem_string(bundle_url);
+    CFIndex base_length, curr_length;
+
     CFRelease(bundle_url);
-    mstr = CFStringCreateMutableCopy(NULL, 5 * PATH_MAX, str);
-    CFStringAppendCString(mstr, "/lib/python3.11:",
-        kCFStringEncodingUTF8);
-    CFStringAppend(mstr, str);
-    CFStringAppendCString(mstr, "/lib/python3.11/plat-darwin:",
-        kCFStringEncodingUTF8);
-    CFStringAppend(mstr, str);
-    CFStringAppendCString(mstr, "/lib/python3.11/lib-dynload:",
-        kCFStringEncodingUTF8);
-    CFStringAppend(mstr, str);
-    CFStringAppendCString(mstr, "/lib/python3.11/site-packages",
-        kCFStringEncodingUTF8);
+    path = widen_cfstring(str);
+    check_status(config, PyConfig_SetString(config, &config->home, path));
+    free(path);
+    mstr = CFStringCreateMutableCopy(NULL, PATH_MAX, str);
     CFRelease(str);
+    CFStringAppendCString(mstr, PYLIB,
+                          kCFStringEncodingUTF8);
+    base_length = CFStringGetLength(mstr);
+    path = widen_cfstring(mstr);
+    check_status(config, PyWideStringList_Insert(&config->module_search_paths, 0, path));
+    free (path);
+    CFStringAppendCString(mstr, "/lib-dynload",
+                          kCFStringEncodingUTF8);
+    path = widen_cfstring(mstr);
+    check_status(config, PyWideStringList_Insert(&config->module_search_paths, 1, path));
+    free (path);
+    curr_length = CFStringGetLength(mstr);
+    CFStringDelete(mstr, CFRangeMake(base_length, curr_length - base_length));
+    CFStringAppendCString(mstr, "/site-packages",
+                          kCFStringEncodingUTF8);
     path = widen_cfstring(mstr);
     CFRelease(mstr);
-    Py_SetPath(path);
+    check_status(config, PyWideStringList_Insert(&config->module_search_paths, 2, path));
+    free (path);
+    config->module_search_paths_set = 1;
 }
 
 static wchar_t*
@@ -113,9 +133,7 @@ widen_c_string(char* string)
 {
     CFStringRef str;
     wchar_t *retval;
-    if (string == NULL) {
-        return NULL;
-    }
+    if (string == NULL) return NULL;
     str = CFStringCreateWithCString(NULL, string, kCFStringEncodingUTF8);
     retval = widen_cfstring(str);
     CFRelease(str);
@@ -130,76 +148,66 @@ open_scriptfile(void)
     CFBundleRef bundle = CFBundleGetMainBundle();
     CFURLRef bundle_url = CFBundleCopyResourcesDirectoryURL(bundle);
     CFStringRef key = CFStringCreateWithCString(NULL, "GtkOSXLaunchScriptFile",
-        kCFStringEncodingUTF8);
+						kCFStringEncodingUTF8);
     CFStringRef str = make_filesystem_string(bundle_url);
-    CFIndex l = CFStringGetLength(str);
-    CFIndex maxS = CFStringGetMaximumSizeForEncoding(l, kCFStringEncodingUTF8);
-    char* dd = (char*) malloc(maxS);
-    CFStringGetCString(str, dd, maxS, kCFStringEncodingUTF8);
-    printf("str=%s\n", dd);
     CFMutableStringRef mstr = CFStringCreateMutableCopy(NULL, PATH_MAX, str);
     CFStringRef filename = CFBundleGetValueForInfoDictionaryKey(bundle, key);
-    l = CFStringGetLength(filename);
-    maxS = CFStringGetMaximumSizeForEncoding(l, kCFStringEncodingUTF8);
-    dd = (char*) malloc(maxS);
-    CFStringGetCString(str, dd, maxS, kCFStringEncodingUTF8);
-    printf("filename=%s\n", dd);
     CFStringAppendCString(mstr, "/", kCFStringEncodingUTF8);
     CFStringAppend(mstr, filename);
     CFRelease(key);
     if (CFStringGetCString(mstr, full_path, PATH_MAX, kCFStringEncodingUTF8))
-    {
-        fd = fopen(full_path, "r");
-    }
+	fd = fopen(full_path, "r");
     if (fd == NULL)
-    {
-        printf("Failed to open script file %s\n", full_path);
-    }
+	printf("Failed to open script file %s\n", full_path);
     CFRelease(bundle_url);
     CFRelease(str);
     return fd;
 }
 
+static void
+set_command_args(PyConfig* config, int argc, char **argv)
+{
+  wchar_t *wargv;
+  wargv = get_bundle_dir();
+  check_status(config, PyWideStringList_Insert(&config->argv, 0, wargv));
+  free(wargv);
+  for (int i = 0; i < argc; ++i)
+    {
+      if (strncmp(argv[i], "-psn", 4) == 0)
+        {
+          for (int j = i; j < argc; ++j)
+            argv[j] = argv[j+1];
+          --argc;
+        }
+      wargv = widen_c_string(argv[i]);
+      check_status(config, PyWideStringList_Insert(&config->argv, i + 1 , wargv));
+      free (wargv);
+    }
+  config->parse_argv = 0;
+}
+
 int
 main(int argc, char *argv[])
 {
-    int retval = 0, i;
-    wchar_t **wargv = malloc(sizeof(wchar_t*) * (argc + 1));
-    FILE *fd = open_scriptfile();
-    if (fd == NULL)
+  int retval = 0;
+  FILE *fd = open_scriptfile();
+  PyConfig config;
+
+  if (fd == NULL)
     {
-        return -1;
+      return -1;
     }
-    set_python_path();
-    setenv("PYTHONOPTIMIZE", "yes", 0);
-    Py_Initialize();
-    printf("ARGV[0]=%s\n", argv[0]);
-    wargv[0] = get_bundle_dir();
-    for (i = 0; i < argc; ++i)
-    {
-        if (strncmp(argv[i], "-psn", 4) == 0)
-        {
-            int j;
-            for (j = i; j < argc; ++j)
-            {
-                argv[j+1] = argv[j+1];
-            }
-            --argc;
-        }
-        wargv[i+1] = widen_c_string(argv[i]);
-    }
-    PySys_SetArgvEx(argc+1, wargv, 0);
-    retval = PyRun_SimpleFile(fd, "");
-    if (retval != 0)
-    {
-        printf ("Run Simple File returned %d\n", retval);
-    }
-    Py_Finalize();
-    fclose(fd);
-    for (i = 0; i < argc + 1; ++i)
-    {
-        free(wargv[i]);
-    }
-    free(wargv);
-    return 0;
+
+  PyConfig_InitPythonConfig(&config);
+  set_python_path(&config);
+  config.optimization_level = 1;
+  set_command_args(&config, argc, argv);
+  check_status(&config, Py_InitializeFromConfig(&config));
+  retval = PyRun_SimpleFile(fd, "");
+  if (retval != 0) {
+    printf ("Run Simple File returned %d\n", retval);
+  }
+  Py_Finalize();
+  fclose(fd);
+  return retval;
 }
