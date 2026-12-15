@@ -6,9 +6,12 @@ source env.sh
 source pins.sh
 
 # to allow bootstrapping again, try to delete everything first
-chmod -R u+w "_gtk-osx" "_bundler" "$HOME/.newlocal"
-rm -Rf "_gtk-osx"
-rm -Rf "_bundler"
+for f in "_gtk-osx" "_bundler" "$HOME/.newlocal"; do
+	if [ -e "$f" ]; then
+		chmod -R u+w "$f"
+		rm -Rf "$f"
+	fi
+done
 rm -Rf "$HOME/.newlocal"
 rm -f "$HOME/.config/jhbuildrc"
 rm -f "$HOME/.config/jhbuildrc-custom"
