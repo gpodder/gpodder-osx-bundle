@@ -4,12 +4,16 @@ on: [push, pull_request]
 
 jobs:
   build-and-bundle:
+    strategy:
+      max-parallel: 1
+      matrix:
+        os: [macos-26, macos-26-intel]
     name: build
     if: >-
       github.event_name == 'push' ||
       github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
 
-    runs-on: macos-26-arm64
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -21,6 +25,6 @@ jobs:
       - run: rm -Rf _build/pythonbase.app/ _build/run-*
       - uses: actions/upload-artifact@v7
         with:
-          name: bundle
+          name: bundle-arm64
           path: /Users/runner/work/gpodder-osx-bundle/gpodder-osx-bundle/_build
           retention-days: 30
