@@ -7,13 +7,17 @@ jobs:
     strategy:
       max-parallel: 1
       matrix:
-        os: [macos-26, macos-26-intel]
+        build:
+          - os: macos-26
+            arch: arm64
+          # - os: maco-26
+          #   arch: x86_64
     name: build
     if: >-
       github.event_name == 'push' ||
       github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.build.os }}
     steps:
       - uses: actions/checkout@v6
         with:
