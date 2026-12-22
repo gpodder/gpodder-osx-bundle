@@ -171,6 +171,13 @@
        theme of choice if they provide and example, or you can just
        change the source path. -->
 
+  <!-- the Mac theme has a single gtk-3.0/gtk-keys.css file that rebinds
+  builtin actions (copy, paste, ...) with Command instead of Control modifier.
+  -->
+  <data>
+    ${prefix}/share/themes
+  </data>
+
   <data dest="${bundle}/Contents/Resources/etc/${gtkdir}/settings.ini">
     ${project}/settings.ini
   </data>
