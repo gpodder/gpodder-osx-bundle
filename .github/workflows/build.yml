@@ -8,10 +8,10 @@ jobs:
       max-parallel: 1
       matrix:
         build:
-          - os: macos-26
-            arch: arm64
-          # - os: maco-26
-          #   arch: x86_64
+          #- os: macos-26
+          #  arch: arm64
+          - os: macos-26-intel
+            arch: x86_64
     name: build
     if: >-
       github.event_name == 'push' ||
@@ -21,7 +21,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0 # fetch tags
+          fetch-depth: 0  # fetch tags
+      - run: |
+          echo $PATH
+          which brew
+          brew --prefix
+          # remove homebrew's /usr/local/bin of the way on macos-26-intel github image
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
       - run: ./bootstrap.sh
       - run: ./build.sh
       - run: ./bundle.sh
