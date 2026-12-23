@@ -23,6 +23,8 @@ git clone https://gitlab.gnome.org/GNOME/gtk-osx.git _gtk-osx
 (cd _gtk-osx && git checkout $PIN_GTK_OSX_COMMIT)
 # don't silence curl errors when bootstrapping
 sed -i '' 's:curl -ks :curl -ksS :' _gtk-osx/gtk-osx-setup.sh
+# try forcing to ignore gdbm-nd
+sed -i '' 's/PYTHON_CONFIGURE_OPTS="--enable-shared"/PYTHON_CONFIGURE_OPTS="--enable-shared --with-dbmliborder=ndbm"/' _gtk-osx/gtk-osx-setup.sh
 ./_gtk-osx/gtk-osx-setup.sh
 
 git clone https://gitlab.gnome.org/GNOME/gtk-mac-bundler.git _bundler
