@@ -2,6 +2,8 @@
 
 set -e
 
+target_arch="${1}"
+
 . env.sh
 . pins.sh
 
@@ -18,6 +20,13 @@ rm -f "$HOME/.config/jhbuildrc-custom"
 
 mkdir -p "$HOME/.config"
 cp misc/jhbuildrc-custom "$HOME/.config/jhbuildrc-custom"
+
+# patch with target_arch
+if [ -n "$target_arch" ] && [ "$target_arch" != arm64 ]; then
+	sed -i "" \
+		's/setup_sdk(target="10.15", architectures=["arm64"])/setup_sdk(target="10.15", architectures=["'"$target_arch"'"])/' \
+		"$HOME/.config/jhbuildrc-custom"
+fi
 
 git clone https://gitlab.gnome.org/GNOME/gtk-osx.git _gtk-osx
 (cd _gtk-osx && git checkout "$PIN_GTK_OSX_COMMIT")
