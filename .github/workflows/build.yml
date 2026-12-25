@@ -10,31 +10,32 @@ jobs:
         build:
           #- os: macos-26
           #  arch: arm64
-          - os: macos-26-intel
+          - os: macos-26
             arch: x86_64
     name: build
     if: >-
       github.event_name == 'push' ||
       github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
+    env:
+      RUNWITHARCH: ${{ case(matrix.build.arch == 'arm64', 'bash', 'arch --arch=x86_64 bash') }}
+
 
     runs-on: ${{ matrix.build.os }}
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0  # fetch tags
+      - run: $RUNWITHARCH ./bootstrap.sh
       - run: |
-          echo $PATH
-          which brew
-          brew --prefix
-          # remove homebrew's /usr/local/bin of the way on macos-26-intel github image
-          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
-      - run: ./bootstrap.sh
-      - run: ./build.sh
-      - run: ./bundle.sh
-      - run: ./release.sh _build/pythonbase.app $(git describe --tags)
+          if [ ${{ matrix.build.arch }} = x86_64 ]; then
+            $RUNWITHARCH ./prebuild_x64_64.sh
+          fi
+      - run: $RUNWITHARCH ./build.sh
+      - run: $RUNWITHARCH ./bundle.sh
+      - run: $RUNWITHARCH ./release.sh _build/pythonbase.app $(git describe --tags)
       - run: rm -Rf _build/pythonbase.app/ _build/run-*
       - uses: actions/upload-artifact@v7
         with:
-          name: bundle-arm64
+          name: bundle-${{ matrix.build.os }}
           path: /Users/runner/work/gpodder-osx-bundle/gpodder-osx-bundle/_build
           retention-days: 30
