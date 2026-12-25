@@ -2,8 +2,8 @@
 
 set -e
 
-source env.sh
-source pins.sh
+. env.sh
+. pins.sh
 
 # to allow bootstrapping again, try to delete everything first
 for f in "_gtk-osx" "_bundler" "$HOME/.newlocal"; do
@@ -20,11 +20,11 @@ mkdir -p "$HOME/.config"
 cp misc/jhbuildrc-custom "$HOME/.config/jhbuildrc-custom"
 
 git clone https://gitlab.gnome.org/GNOME/gtk-osx.git _gtk-osx
-(cd _gtk-osx && git checkout $PIN_GTK_OSX_COMMIT)
+(cd _gtk-osx && git checkout "$PIN_GTK_OSX_COMMIT")
 # don't silence curl errors when bootstrapping
 sed -i '' 's:curl -ks :curl -ksS :' _gtk-osx/gtk-osx-setup.sh
 ./_gtk-osx/gtk-osx-setup.sh
 
 git clone https://gitlab.gnome.org/GNOME/gtk-mac-bundler.git _bundler
-(cd _bundler && git checkout $PIN_GTK_MAC_BUNDLER_COMMIT)
-(cd _bundler && make install bindir=$HOME/.new_local/bin)
+(cd _bundler && git checkout "$PIN_GTK_MAC_BUNDLER_COMMIT")
+(cd _bundler && make install bindir="$HOME/.new_local/bin")

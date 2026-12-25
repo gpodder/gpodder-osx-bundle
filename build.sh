@@ -2,7 +2,7 @@
 
 set -e
 
-source env.sh
+. env.sh
 
 jhbuild bootstrap-gtk-osx
 jhbuild build meta-gtk-osx-bootstrap

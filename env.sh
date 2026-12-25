@@ -1,5 +1,7 @@
+#!/bin/bash
+
 DIR="$(cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd)"
-cd "$DIR"
+cd "$DIR" || exit 1
 
 # reset `$PATH` to defaults to make sure there are no non-standard
 # binaries available, e.g. from homebrew
