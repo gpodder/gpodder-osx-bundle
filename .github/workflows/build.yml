@@ -26,10 +26,6 @@ jobs:
         with:
           fetch-depth: 0  # fetch tags
       - run: $RUNWITHARCH ./bootstrap.sh ${{ matrix.build.arch }}
-      - run: |
-          if [ ${{ matrix.build.arch }} = x86_64 ]; then
-            $RUNWITHARCH ./prebuild_x64_64.sh
-          fi
       - run: $RUNWITHARCH ./build.sh
       - run: $RUNWITHARCH ./bundle.sh
       - run: $RUNWITHARCH ./release.sh _build/pythonbase.app $(git describe --tags)

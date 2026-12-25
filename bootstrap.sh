@@ -24,8 +24,9 @@ cp misc/jhbuildrc-custom "$HOME/.config/jhbuildrc-custom"
 # patch with target_arch
 if [ -n "$target_arch" ] && [ "$target_arch" != arm64 ]; then
 	sed -i "" \
-		's/setup_sdk(target="10.15", architectures=["arm64"])/setup_sdk(target="10.15", architectures=["'"$target_arch"'"])/' \
+		's/setup_sdk(target="10.15", architectures=\["arm64"\])/setup_sdk(target="10.15", architectures=["'"$target_arch"'"])/' \
 		"$HOME/.config/jhbuildrc-custom"
+	cat "$HOME/.config/jhbuildrc-custom"
 fi
 
 git clone https://gitlab.gnome.org/GNOME/gtk-osx.git _gtk-osx
@@ -37,3 +38,12 @@ sed -i '' 's:curl -ks :curl -ksS :' _gtk-osx/gtk-osx-setup.sh
 git clone https://gitlab.gnome.org/GNOME/gtk-mac-bundler.git _bundler
 (cd _bundler && git checkout "$PIN_GTK_MAC_BUNDLER_COMMIT")
 (cd _bundler && make install bindir="$HOME/.new_local/bin")
+
+# Source: https://gitlab.gnome.org/GNOME/gtk-osx/-/wikis/Cross-Compiling-x86_64-on-Apple-Silicon
+if [ "$target_arch" = x86_64 ]; then
+jhbuild shell <<END
+	rustup target add x86_64-apple-darwin
+	sed -I "" s/stable-aarch64-apple-darwin/stable-x86_64-apple-darwin/ "$HOME/.new_local/settings.toml"
+END
+cat "$HOME/.new_local/settings.toml"
+fi
