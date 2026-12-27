@@ -6,10 +6,11 @@ usage="Usage: $0 /path/to/gPodder.app version_buildnumber"
 
 if [ -z "$1" ] ; then
 	echo "$usage"
-	exit -1
+	exit 1
 elif [ ! -d "$1" ] ; then
 	echo "$usage"
 	echo "$1 doesn't exist or is not a directory (give me /path/to/gPodder.app)"
+	exit 1
 else
 	app=$1
 	shift
@@ -17,7 +18,7 @@ fi
 
 if [ -z "$1" ] ; then
 	echo "$usage"
-	exit -1
+	exit 1
 else
 	version="$1"
 	shift
@@ -37,7 +38,7 @@ fi
 cd "$d"
 if [ -f "$zip" ] ; then
 	echo "$d/$zip already exists!"
-	exit -1
+	exit 1
 fi
 echo "Creating $d/$zip..."
 zip --symlinks -rq "$zip" "$appname" "$contents"

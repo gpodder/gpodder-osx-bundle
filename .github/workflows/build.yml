@@ -4,23 +4,33 @@ on: [push, pull_request]
 
 jobs:
   build-and-bundle:
+    strategy:
+      max-parallel: 2
+      matrix:
+        build:
+          - os: macos-26
+            arch: arm64
+          #- os: macos-26
+          #  arch: x86_64
     name: build
     if: >-
       github.event_name == 'push' ||
       github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
+    env:
+      RUNWITHARCH: ${{ case(matrix.build.arch == 'arm64', 'bash', 'arch --arch=x86_64 bash') }}
 
-    runs-on: macos-13
+    runs-on: ${{ matrix.build.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
-          fetch-depth: 0 # fetch tags
-      - run: ./bootstrap.sh
-      - run: ./build.sh
-      - run: ./bundle.sh
-      - run: ./release.sh _build/pythonbase.app $(git describe --tags)
+          fetch-depth: 0  # fetch tags
+      - run: $RUNWITHARCH ./bootstrap.sh ${{ matrix.build.arch }}
+      - run: $RUNWITHARCH ./build.sh
+      - run: $RUNWITHARCH ./bundle.sh
+      - run: $RUNWITHARCH ./release.sh _build/pythonbase.app $(git describe --tags)
       - run: rm -Rf _build/pythonbase.app/ _build/run-*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: bundle
+          name: bundle-${{ matrix.build.os }}
           path: /Users/runner/work/gpodder-osx-bundle/gpodder-osx-bundle/_build
           retention-days: 30

@@ -3,15 +3,20 @@
 *Don't Panic*
 
 This is a collection of files required to build pythonbase.app:
-native dependencies to run gPodder as a native GTK+ Quartz application for Mac OS X 10.9+,
+native dependencies to run gPodder as a native GTK+ Quartz application for Mac OS X 10.15+,
 with a working python interpreter and pip utility.
 
-The scripts are executed on github.com, with xcode 13.2.1 on macos 11.6.8 (as of 27aug2022).
+The scripts are executed on github.com, with Xcode 26.6 on macOS 26 arm64 (as of 2026-12-25).
 
 NOTE: In case you want just want to run gPodder from source you can ignore all
-this and use the released bundle as a development environment.  Download the
-official bundle, git clone the gPodder repo and do
-`./gPodder.app/Contents/MacOS/run-python bin/gpodder`.
+this and use the released bundle as a development environment. Download the
+official bundle and do:
+
+```shell
+# git clone https://github.com/gpodder/gpodder.git
+# cd gpodder
+# LC_CTYPE=C.UTF-8 LANG=C.UTF-8 tools/mac-osx/release_on_mac.sh /PATH/TO/pythonbase-xxx.zip
+```
 
 Uses https://git.gnome.org/browse/jhbuild/[jhbuild] and the stable module
 set provided by https://git.gnome.org/browse/gtk-osx/[gtk-osx] with a
@@ -24,23 +29,23 @@ tedious description.
 
 == Creating a Bundle
 
-Prerequisites: `OS X` 12+ and a working
-https://developer.apple.com/xcode/downloads/[`Xcode`] and
-https://git-scm.com/download/mac[`git`].
+Prerequisites:
 
-Verify that Xcode and git is installed and in your `$PATH` by invoking `git
---version` and `gcc --version`. The `env.sh` script resets your `$PATH` to the
-default value (`{,/usr}/{,s}bin`) to make sure non-native programs, installed
-by other package managers like homebrew or macports, are not used (read more
-https://wiki.gnome.org/Projects/GTK+/OSX/Building#line-38[here]).
+* macOS 26 arm64
+* Xcode command-line tools: you will be prompted to install them when calling `clang`
+   for the first time in the terminal.
 
-(Tested on macOS 10.15.1)
+(Tested on macOS 26)
 
 . Edit `pins.sh`, updating commit hashes.
 . Call `bootstrap.sh` to install jhbuild and set up dummy `$HOME` as base.
 . Call `build.sh` to download and build all the dependencies.
-. Call `bundle.sh` to create the finished bundles for gPodder in
+. Call `bundle.sh` to create the pip-capabler base bundles for gPodder in
    `_build`.
+. Call `./release.sh _build/pythonbase.app $(git describe --tags)` to create the
+  archive needed for gPodder's
+  https://github.com/gpodder/gpodder/blob/master/tools/mac-osx/release_on_mac.sh[release_on_mac.sh]
+  tool.
 
 == Development
 

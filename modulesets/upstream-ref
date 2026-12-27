@@ -1,5 +1,5 @@
-commit b0864c09e715b4964b6fb1f8228e9c939f3545d0
-Author: Fabian Wüthrich <me@fabwu.ch>
-Date:   Fri Jul 19 23:27:52 2024 +0000
+commit 7429c1f1c50df8275f87fffe6c12c0e3082f39a0
+Author: John Ralls <jralls@ceridwen.us>
+Date:   Sun Dec 6 09:00:54 2026 -0800
 
-    Add install instructions to README
+    Report the error when cmd.wait returns an error.
