@@ -3,6 +3,7 @@
 set -e
 
 target_arch="${1}"
+builder="${2}"
 
 . env.sh
 . pins.sh
@@ -24,7 +25,7 @@ cp misc/jhbuildrc-custom "$HOME/.config/jhbuildrc-custom"
 # patch with target_arch
 if [ -n "$target_arch" ] && [ "$target_arch" != arm64 ]; then
 	sed -i "" \
-		's/setup_sdk(target="10.15", architectures=\["arm64"\])/setup_sdk(target="10.15", architectures=["'"$target_arch"'"])/' \
+		's/architectures=\["arm64"\]/architectures=["'"$target_arch"'"]/' \
 		"$HOME/.config/jhbuildrc-custom"
 	cat "$HOME/.config/jhbuildrc-custom"
 fi
@@ -39,8 +40,9 @@ git clone https://gitlab.gnome.org/GNOME/gtk-mac-bundler.git _bundler
 (cd _bundler && git checkout "$PIN_GTK_MAC_BUNDLER_COMMIT")
 (cd _bundler && make install bindir="$HOME/.new_local/bin")
 
+# Add cross-build rust architecture
 # Source: https://gitlab.gnome.org/GNOME/gtk-osx/-/wikis/Cross-Compiling-x86_64-on-Apple-Silicon
-if [ "$target_arch" = x86_64 ]; then
+if [ "$target_arch" = x86_64 ] && [ -n "$builder" ] && [[ "$builder" != *-intel ]]; then
 jhbuild shell <<END
 	rustup target add x86_64-apple-darwin
 	sed -I "" s/stable-aarch64-apple-darwin/stable-x86_64-apple-darwin/ "$HOME/.new_local/settings.toml"
