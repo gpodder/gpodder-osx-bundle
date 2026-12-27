@@ -19,7 +19,6 @@ jobs:
     env:
       RUNWITHARCH: ${{ case(matrix.build.arch == 'arm64', 'bash', 'arch --arch=x86_64 bash') }}
 
-
     runs-on: ${{ matrix.build.os }}
     steps:
       - uses: actions/checkout@v6
